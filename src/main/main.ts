@@ -10,6 +10,7 @@ import { SettingsStore } from './settingsStore';
 import { openSettingsWindow, registerSettingsIpc } from './settingsWindow';
 import { isStartWithWindowsOn, setStartWithWindows, startedHidden } from './startup';
 import { AppTray } from './tray';
+import { AppUpdater } from './updater';
 import { createMainWindow } from './window';
 
 function hardenSession(): void {
@@ -46,6 +47,14 @@ if (!app.requestSingleInstanceLock()) {
     getIntervalMinutes: () => store.get().intervalMinutes,
     notificationsEnabled: () => store.get().notifications,
     onResult: (result) => tray?.showResult(result),
+  });
+
+  const updater = new AppUpdater({
+    onUpdateReady: (version) => tray?.showUpdateReady(version),
+    // The installer must be able to close the window, so stop hiding it in the tray.
+    beforeRestart: () => {
+      quitting = true;
+    },
   });
 
   function applySettingsChange(next: ReturnType<SettingsStore['get']>, previous: ReturnType<SettingsStore['get']>): void {
@@ -104,6 +113,8 @@ if (!app.requestSingleInstanceLock()) {
       open: showMainWindow,
       checkNow: () => checker.checkNow(),
       openSettings: openSettingsWindow,
+      checkForUpdates: () => void updater.check(true),
+      restartToUpdate: () => updater.restartToUpdate(),
       quit,
     });
 
@@ -125,5 +136,6 @@ if (!app.requestSingleInstanceLock()) {
     });
 
     checker.start();
+    updater.start();
   });
 }

@@ -27,6 +27,13 @@
     "appId": "com.anushrimishra.trulyavailable",
     "productName": "Truly Available",
     "copyright": "Copyright © 2026 Anushri Mishra",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Anushri488",
+        "repo": "truly-available-desktop"
+      }
+    ],
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -85,9 +92,17 @@
       "artifactName": "Truly-Available-${version}-${arch}.${ext}"
     }
   },
+  "overrides": {
+    "electron-updater": {
+      "semver": "7.8.6"
+    }
+  },
   "devDependencies": {
     "electron": "^45.8.3",
     "electron-builder": "^26.18.0",
     "typescript": "^7.1.2"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }

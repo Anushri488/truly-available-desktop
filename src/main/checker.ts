@@ -5,6 +5,7 @@ import { ApiError, fetchIssues } from './apiClient';
 import { FIRST_CHECK_DELAY_MS, RETRY_AFTER_ERROR_MS } from './config';
 import { waitForServer } from './health';
 import { findNewIssues, type IssueQuery, queryKey } from './issues';
+import { createLogger } from './logger';
 import { notifyNewIssues } from './notifier';
 import { loadSeen, saveSeen } from './seenStore';
 import { MIN_INTERVAL_MINUTES } from './settings';
@@ -21,8 +22,10 @@ export type CheckResult =
   | { status: 'ok'; checked: number; newCount: number; baseline: boolean }
   | { status: 'error'; message: string };
 
+const logger = createLogger('checker');
+
 function log(message: string): void {
-  console.log(`[checker ${new Date().toLocaleTimeString()}] ${message}`);
+  logger.info(message);
 }
 
 export class IssueChecker {

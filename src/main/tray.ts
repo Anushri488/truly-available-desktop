@@ -1,6 +1,6 @@
 // The system tray icon: keeps the app reachable after the window closes.
 
-import { Menu, nativeImage, Tray } from 'electron';
+import { app, Menu, type MenuItemConstructorOptions, nativeImage, Tray } from 'electron';
 import { assetPath } from './assets';
 import type { CheckResult } from './checker';
 import { notifyInfo } from './notifier';
@@ -9,6 +9,8 @@ export interface TrayActions {
   open: () => void;
   checkNow: () => Promise<CheckResult>;
   openSettings: () => void;
+  checkForUpdates: () => void;
+  restartToUpdate: () => void;
   quit: () => void;
 }
 
@@ -32,6 +34,7 @@ export class AppTray {
   private status = 'Not checked yet';
   private checking = false;
   private lastManualCheck = 0;
+  private updateVersion: string | null = null;
 
   constructor(private readonly actions: TrayActions) {
     // Electron picks tray@2x.png by itself on screens scaled to 200%.
@@ -52,12 +55,21 @@ export class AppTray {
     notifyInfo('Truly Available is still running', 'It keeps checking for new issues. Right-click the tray icon to quit.');
   }
 
+  /** An update finished downloading: offer to restart into it. */
+  showUpdateReady(version: string): void {
+    this.updateVersion = version;
+    this.refresh();
+  }
+
   destroy(): void {
     this.tray.destroy();
   }
 
   private refresh(): void {
     this.tray.setToolTip(`Truly Available\n${this.status}`);
+    const update: MenuItemConstructorOptions = this.updateVersion
+      ? { label: `Restart to update to ${this.updateVersion}`, click: () => this.actions.restartToUpdate() }
+      : { label: 'Check for updates', click: () => this.actions.checkForUpdates() };
     this.tray.setContextMenu(
       Menu.buildFromTemplate([
         { label: 'Open Truly Available', click: () => this.actions.open() },
@@ -65,6 +77,8 @@ export class AppTray {
         { label: this.status, enabled: false },
         { type: 'separator' },
         { label: 'Settings…', click: () => this.actions.openSettings() },
+        update,
+        { label: `Version ${app.getVersion()}`, enabled: false },
         { type: 'separator' },
         { label: 'Quit', click: () => this.actions.quit() },
       ]),
