@@ -9,7 +9,9 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "start": "npm run build && electron .",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "pretest": "node -e \"require('fs').rmSync('build-test', { recursive: true, force: true })\"",
+    "test": "tsc -p tsconfig.test.json && node --test \"build-test/test/**/*.test.js\""
   },
   "devDependencies": {
     "electron": "^45.8.3",
