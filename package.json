@@ -1,0 +1,18 @@
+{
+  "name": "truly-available-desktop",
+  "version": "0.1.0",
+  "description": "Desktop app for Truly Available: finds good first issues nobody has taken yet",
+  "author": "Anushri Mishra",
+  "license": "MIT",
+  "private": true,
+  "main": "dist/main/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "npm run build && electron .",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "electron": "^45.8.3",
+    "typescript": "^7.1.2"
+  }
+}

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Truly Available</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      display: grid;
+      place-items: center;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: #1f2340;
+      background: linear-gradient(160deg, #f5f7ff 0%, #e7ecff 55%, #efe9ff 100%);
+    }
+    .card {
+      width: min(440px, calc(100vw - 40px));
+      padding: 36px 32px 30px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid #e1e6fb;
+      border-radius: 20px;
+      box-shadow: 0 18px 50px rgba(79, 92, 200, 0.14);
+    }
+    .logo {
+      width: 56px; height: 56px; margin: 0 auto 16px;
+      display: grid; place-items: center;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #4f7cff, #5b5bf0);
+      box-shadow: 0 8px 20px rgba(91, 91, 240, 0.35);
+    }
+    .logo svg { width: 30px; height: 30px; }
+    h1 { margin: 0 0 8px; font-size: 22px; }
+    p { margin: 0 0 6px; line-height: 1.5; color: #555b7a; font-size: 14.5px; }
+    .elapsed { margin-top: 14px; font-size: 13px; color: #7a80a0; font-variant-numeric: tabular-nums; }
+    .spinner {
+      width: 34px; height: 34px; margin: 22px auto 0;
+      border-radius: 50%;
+      border: 4px solid #dfe5ff;
+      border-top-color: #5b5bf0;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .actions { margin-top: 22px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .btn {
+      padding: 10px 22px;
+      border-radius: 12px;
+      font: 600 14px "Segoe UI", system-ui, sans-serif;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn-primary { border: 0; color: #fff; background: linear-gradient(135deg, #4f7cff, #5b5bf0); }
+    .btn-primary:hover { filter: brightness(1.07); }
+    .btn-ghost { border: 1px solid #cfd6f5; color: #3d47a8; background: #fff; }
+    .icon { font-size: 34px; margin-bottom: 6px; }
+    [hidden] { display: none !important; }
+    @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 12.5l4.5 4.5L19 7.5"/>
+      </svg>
+    </div>
+
+    <section id="loading">
+      <h1>Waking up the server…</h1>
+      <p>Truly Available runs on free hosting, which sleeps when nobody uses it.</p>
+      <p>The first load can take about a minute.</p>
+      <div class="spinner" role="status" aria-label="Loading"></div>
+      <div class="elapsed" id="elapsed">0 s</div>
+    </section>
+
+    <section id="offline" hidden>
+      <div class="icon" aria-hidden="true">📡</div>
+      <h1>No internet connection</h1>
+      <p>Check your Wi-Fi or network cable, then try again.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="#retry">Retry</a>
+      </div>
+    </section>
+
+    <section id="timeout" hidden>
+      <div class="icon" aria-hidden="true">⏳</div>
+      <h1>The server is taking too long</h1>
+      <p>It did not answer within 2 minutes. It may be restarting. Try again in a little while.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="#retry">Retry</a>
+        <a class="btn btn-ghost" href="https://truly-available.onrender.com/" target="_blank" rel="noopener">Open in browser</a>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // The main process opens this page with ?state=loading, offline or timeout.
+    const state = new URLSearchParams(location.search).get('state') || 'loading';
+    const shown = document.getElementById(state) || document.getElementById('loading');
+    for (const section of document.querySelectorAll('section')) section.hidden = section !== shown;
+
+    if (shown.id === 'loading') {
+      const started = Date.now();
+      const elapsed = document.getElementById('elapsed');
+      setInterval(() => {
+        elapsed.textContent = Math.floor((Date.now() - started) / 1000) + ' s';
+      }, 1000);
+    }
+
+    // Retry only changes the hash. The main process sees it and starts loading again.
+    for (const link of document.querySelectorAll('a[href="#retry"]')) {
+      link.addEventListener('click', (event) => {
+        event.preventDefault();
+        location.hash = 'retry';
+      });
+    }
+  </script>
+</body>
+</html>
