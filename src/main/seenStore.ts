@@ -1,5 +1,5 @@
 // Saves the seen issue IDs to disk, so a restart does not bring back old notifications.
-// File: %APPDATA%\truly-available-desktop\seen-issues.json
+// File: %APPDATA%\Truly Available\seen-issues.json
 
 import fs from 'node:fs';
 import path from 'node:path';

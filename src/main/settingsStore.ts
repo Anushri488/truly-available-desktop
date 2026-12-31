@@ -1,4 +1,4 @@
-// Loads and saves the settings file: %APPDATA%\truly-available-desktop\settings.json
+// Loads and saves the settings file: %APPDATA%\Truly Available\settings.json
 
 import fs from 'node:fs';
 import path from 'node:path';
