@@ -1,10 +1,11 @@
-// App entry point: one copy only, a locked-down browser session, the main window and the background check.
+// App entry point: one copy only, a locked-down browser session, the main window, the tray and the background check.
 
-import { app, BrowserWindow, session } from 'electron';
+import { app, BrowserWindow, dialog, session } from 'electron';
 import { setupAppIdentity } from './appIdentity';
 import { IssueChecker } from './checker';
 import { DEFAULT_INTERVAL_MINUTES, DEFAULT_LANGUAGES, DEFAULT_MIN_STARS, RESULT_LIMIT } from './config';
 import { openExternalSafe } from './external';
+import { AppTray } from './tray';
 import { createMainWindow } from './window';
 
 function hardenSession(): void {
@@ -22,6 +23,10 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   let mainWindow: BrowserWindow | null = null;
+  let tray: AppTray | null = null;
+  // True once the user chose Quit (or Windows is shutting down). Until then, closing the window only hides it.
+  let quitting = false;
+  let hintShown = false;
 
   setupAppIdentity();
 
@@ -30,14 +35,22 @@ if (!app.requestSingleInstanceLock()) {
     getQuery: () => ({ languages: DEFAULT_LANGUAGES, minStars: DEFAULT_MIN_STARS, limit: RESULT_LIMIT }),
     getIntervalMinutes: () => DEFAULT_INTERVAL_MINUTES,
     notificationsEnabled: () => true,
+    onResult: (result) => tray?.showResult(result),
   });
 
-  app.on('second-instance', () => {
+  function showMainWindow(): void {
     if (!mainWindow) return;
     if (mainWindow.isMinimized()) mainWindow.restore();
     mainWindow.show();
     mainWindow.focus();
-  });
+  }
+
+  function quit(): void {
+    quitting = true;
+    app.quit();
+  }
+
+  app.on('second-instance', showMainWindow);
 
   // Applies to every window and page the app ever creates.
   app.on('web-contents-created', (_event, contents) => {
@@ -49,15 +62,46 @@ if (!app.requestSingleInstanceLock()) {
     contents.on('will-attach-webview', (event) => event.preventDefault());
   });
 
-  // In step 3 the tray keeps the app running after the window closes. Until then, closing quits.
-  app.on('window-all-closed', () => app.quit());
+  // Quitting from anywhere (tray, Alt+F4 during shutdown, the updater later) must really close the window.
+  app.on('before-quit', () => {
+    quitting = true;
+    checker.stop();
+  });
+
+  // The tray keeps the app alive, so closing the last window must not quit.
+  app.on('window-all-closed', () => {
+    /* stay in the tray */
+  });
 
   void app.whenReady().then(() => {
     hardenSession();
-    mainWindow = createMainWindow();
+
+    tray = new AppTray({
+      open: showMainWindow,
+      checkNow: () => checker.checkNow(),
+      openSettings: () => {
+        // Step 4 adds the Settings window.
+        void dialog.showMessageBox({ type: 'info', title: 'Settings', message: 'Settings are coming in the next step.' });
+      },
+      quit,
+    });
+
+    mainWindow = createMainWindow({
+      hideOnClose: () => !quitting,
+      onHidden: () => {
+        if (hintShown) return;
+        hintShown = true;
+        tray?.showStillRunningHint();
+      },
+    });
+    // Windows is logging off or shutting down: let the window close instead of hiding it.
+    mainWindow.on('session-end', () => {
+      quitting = true;
+    });
     mainWindow.on('closed', () => {
       mainWindow = null;
     });
+
     checker.start();
   });
 }

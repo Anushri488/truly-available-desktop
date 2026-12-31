@@ -12,6 +12,8 @@ export interface CheckerOptions {
   getQuery: () => IssueQuery;
   getIntervalMinutes: () => number;
   notificationsEnabled: () => boolean;
+  /** Called after every check, so the tray can show when the last check ran. */
+  onResult?: (result: CheckResult) => void;
 }
 
 export type CheckResult =
@@ -49,6 +51,7 @@ export class IssueChecker {
     this.running = this.run().then((result) => {
       this.running = null;
       this.scheduleIn(result.status === 'ok' ? this.intervalMs() : RETRY_AFTER_ERROR_MS);
+      this.options.onResult?.(result);
       return result;
     });
     return this.running;

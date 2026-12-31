@@ -1,6 +1,7 @@
 // Shows Windows notifications for new free issues.
 
 import { Notification } from 'electron';
+import { assetPath } from './assets';
 import { openExternalSafe } from './external';
 import { type FoundIssue, notificationContent } from './issues';
 
@@ -10,16 +11,26 @@ const active = new Set<Notification>();
 
 export function notifyNewIssues(newIssues: readonly FoundIssue[]): boolean {
   const content = notificationContent(newIssues);
-  if (!content || !Notification.isSupported()) return false;
+  if (!content) return false;
+  return show(content.title, content.body, () => openExternalSafe(content.url));
+}
 
-  const notification = new Notification({ title: content.title, body: content.body });
+/** A plain message, for example the result of "Check now". Clicking it does nothing special. */
+export function notifyInfo(title: string, body: string): boolean {
+  return show(title, body);
+}
+
+function show(title: string, body: string, onClick?: () => void): boolean {
+  if (!Notification.isSupported()) return false;
+
+  const notification = new Notification({ title, body, icon: assetPath('icon.png') });
   active.add(notification);
   const release = (): void => {
     active.delete(notification);
   };
 
   notification.on('click', () => {
-    openExternalSafe(content.url);
+    onClick?.();
     release();
   });
   notification.on('close', release);

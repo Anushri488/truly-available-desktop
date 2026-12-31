@@ -1,7 +1,7 @@
 // The main window: shows a local status page while the server wakes up, then the live site.
 
-import path from 'node:path';
 import { BrowserWindow } from 'electron';
+import { assetPath, staticPath } from './assets';
 import { SITE_URL } from './config';
 import { openExternalSafe } from './external';
 import { waitForServer } from './health';
@@ -9,7 +9,7 @@ import { isSiteUrl } from './urls';
 
 type StatusState = 'loading' | 'offline' | 'timeout';
 
-const STATUS_PAGE = path.join(__dirname, '..', '..', 'static', 'status.html');
+const STATUS_PAGE = staticPath('status.html');
 // Chromium's "navigation aborted" code. It fires when one page load replaces another, so it is not a real failure.
 const ERR_ABORTED = -3;
 
@@ -61,7 +61,14 @@ function lockDownNavigation(win: BrowserWindow): void {
   });
 }
 
-export function createMainWindow(): BrowserWindow {
+export interface MainWindowOptions {
+  /** False while the app is quitting: then the window really closes instead of hiding. */
+  hideOnClose: () => boolean;
+  /** Called each time the close button hides the window. */
+  onHidden: () => void;
+}
+
+export function createMainWindow(options: MainWindowOptions): BrowserWindow {
   const win = new BrowserWindow({
     width: 1280,
     height: 860,
@@ -69,6 +76,7 @@ export function createMainWindow(): BrowserWindow {
     minHeight: 480,
     show: false,
     title: 'Truly Available',
+    icon: assetPath('icon.png'),
     backgroundColor: '#eef2ff',
     autoHideMenuBar: true,
     webPreferences: {
@@ -82,6 +90,15 @@ export function createMainWindow(): BrowserWindow {
   });
 
   win.once('ready-to-show', () => win.show());
+
+  // The close button hides the window to the tray. The background check keeps running.
+  win.on('close', (event) => {
+    if (!options.hideOnClose()) return;
+    event.preventDefault();
+    win.hide();
+    options.onHidden();
+  });
+
   lockDownNavigation(win);
   void loadSite(win);
   return win;
