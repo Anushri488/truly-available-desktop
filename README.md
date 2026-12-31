@@ -10,7 +10,7 @@ Good first issues go fast. By the time you find one on the website, someone has 
 
 It is the desktop companion to **[Truly Available](https://github.com/Anushri488/truly-available)** ([live site](https://truly-available.onrender.com)). That project decides whether an issue is really free: it checks assignees and linked pull requests, and uses a small ML model to spot comments like "I'd like to work on this". The desktop app uses its public API and needs no GitHub token.
 
-**[Download the latest release](https://github.com/Anushri488/truly-available-desktop/releases/latest)**
+**[Download the latest release](https://github.com/Anushri488/truly-available-desktop/releases/latest)** · [Web app and API code](https://github.com/Anushri488/truly-available) · [Live site](https://truly-available.onrender.com)
 
 ## Features
 
