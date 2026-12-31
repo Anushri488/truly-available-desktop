@@ -1,5 +1,9 @@
 # Builds the Windows installer and the macOS disk images and publishes them as a GitHub Release.
 # Starts when a version tag such as v1.0.0 is pushed. The tag must match "version" in package.json.
+#
+# Windows is required: auto-update depends on it. macOS is best effort: free macOS runners are sometimes
+# unavailable, and that must not block a Windows update. If the macOS build fails, the release is made
+# without the .dmg files, and the macOS job can be re-run later to add them.
 name: Release
 
 on:
@@ -12,8 +16,8 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -31,57 +35,75 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
-  build:
+  build-windows:
     needs: test
+    runs-on: windows-latest
     permissions:
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            script: dist:win
-          - os: macos-latest
-            script: dist:mac
-    runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-
-      # --publish never: the release job below uploads everything at once.
-      - run: npm run ${{ matrix.script }} -- --publish never
-        env:
-          # No signing certificate: do not let electron-builder look for one in the keychain.
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-
-      - uses: actions/upload-artifact@v4
+      # --publish never: the release job uploads everything at once.
+      - run: npm run dist:win -- --publish never
+      - uses: actions/upload-artifact@v7
         with:
-          name: installers-${{ matrix.os }}
+          name: installers-windows
           if-no-files-found: error
           path: |
             release/*.exe
+            release/*.exe.blockmap
+            release/latest.yml
+
+  build-mac:
+    needs: test
+    runs-on: macos-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run dist:mac -- --publish never
+        env:
+          # No Apple certificate: do not let electron-builder look for one in the keychain.
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installers-mac
+          if-no-files-found: error
+          path: |
             release/*.dmg
-            release/*.blockmap
-            release/latest*.yml
+            release/*.dmg.blockmap
+            release/latest-mac.yml
 
   release:
-    needs: build
+    needs: [build-windows, build-mac]
+    # Run when Windows succeeded, even if macOS failed. Skip if the run was cancelled.
+    if: ${{ !cancelled() && needs.build-windows.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write # needed to create the release and upload files
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: installers
           merge-multiple: true
 
       - run: ls -la installers
 
-      - uses: softprops/action-gh-release@v2
+      - name: Warn when the macOS files are missing
+        if: ${{ needs.build-mac.result != 'success' }}
+        run: echo "::warning::The macOS build did not finish, so this release has no .dmg files. Re-run the build-mac job to add them."
+
+      - uses: softprops/action-gh-release@v3
         with:
           name: Truly Available ${{ github.ref_name }}
           # Tags such as v1.0.0-beta.1 become pre-releases.
