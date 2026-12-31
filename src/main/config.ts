@@ -10,12 +10,7 @@ export const WAKE_TIMEOUT_MS = 120_000;
 export const ATTEMPT_TIMEOUT_MS = 20_000;
 export const RETRY_DELAY_MS = 3_000;
 
-// Background check. Step 4 moves languages, stars and interval into a Settings window.
-export const DEFAULT_LANGUAGES = ['Python', 'JavaScript'];
-export const DEFAULT_MIN_STARS = 50;
-export const DEFAULT_INTERVAL_MINUTES = 60;
-/** The server caches results for 30 minutes, so checking more often would only repeat the same answer. */
-export const MIN_INTERVAL_MINUTES = 30;
+// Background check. The user's choices (languages, stars, interval) live in settings.ts.
 export const RESULT_LIMIT = 30;
 /** The first check starts a few seconds after launch, so it does not slow down opening the window. */
 export const FIRST_CHECK_DELAY_MS = 5_000;

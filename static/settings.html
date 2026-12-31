@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Truly Available Settings</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: #1f2340;
+      background: linear-gradient(160deg, #f5f7ff 0%, #e7ecff 55%, #efe9ff 100%);
+      padding: 22px;
+    }
+    header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .logo {
+      width: 40px; height: 40px; flex: none;
+      display: grid; place-items: center;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #4f7cff, #5b5bf0);
+      box-shadow: 0 6px 16px rgba(91, 91, 240, 0.3);
+    }
+    .logo svg { width: 22px; height: 22px; }
+    h1 { margin: 0; font-size: 20px; }
+    header p { margin: 2px 0 0; color: #6a7092; font-size: 13px; }
+    .card {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid #e1e6fb;
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin-bottom: 12px;
+    }
+    .label-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+    label, .title { font-weight: 600; font-size: 14px; }
+    .hint { color: #6a7092; font-size: 12.5px; margin: 0 0 10px; }
+    .count { color: #5b5bf0; font-size: 12.5px; font-weight: 600; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid #d5dbf5;
+      background: #fff;
+      color: #2b3060;
+      font: 500 13.5px "Segoe UI", system-ui, sans-serif;
+      cursor: pointer;
+    }
+    .chip[aria-pressed="true"] { border-color: transparent; color: #fff; background: linear-gradient(135deg, #4f7cff, #5b5bf0); }
+    .chip:disabled { opacity: 0.45; cursor: not-allowed; }
+    .chip:focus-visible, input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid #5b5bf0; outline-offset: 2px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    input[type="number"], select {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid #d5dbf5;
+      background: #fff;
+      font: 14px "Segoe UI", system-ui, sans-serif;
+      color: #1f2340;
+    }
+    .toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; }
+    .toggle + .toggle { border-top: 1px solid #eef0fb; margin-top: 6px; padding-top: 12px; }
+    .toggle > span:first-child { font-weight: 600; font-size: 14px; }
+    .toggle span small { display: block; color: #6a7092; font-weight: 400; font-size: 12.5px; margin-top: 2px; }
+    .switch { position: relative; width: 44px; height: 24px; flex: none; }
+    .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+    .slider { position: absolute; inset: 0; border-radius: 999px; background: #cfd5ee; transition: background 0.15s; cursor: pointer; }
+    .slider::before {
+      content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px;
+      border-radius: 50%; background: #fff; transition: transform 0.15s; box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    .switch input:checked + .slider { background: linear-gradient(135deg, #4f7cff, #5b5bf0); }
+    .switch input:checked + .slider::before { transform: translateX(20px); }
+    .switch input:focus-visible + .slider { outline: 2px solid #5b5bf0; outline-offset: 2px; }
+    .message { margin: 4px 0 10px; padding: 9px 12px; border-radius: 10px; font-size: 13.5px; }
+    .message.error { background: #fdecee; color: #a4243b; }
+    .message.ok { background: #e7f7ee; color: #1e7a46; }
+    .actions { display: flex; justify-content: flex-end; gap: 10px; }
+    .btn { padding: 9px 20px; border-radius: 10px; font: 600 14px "Segoe UI", system-ui, sans-serif; cursor: pointer; }
+    .btn-primary { border: 0; color: #fff; background: linear-gradient(135deg, #4f7cff, #5b5bf0); }
+    .btn-primary:disabled { opacity: 0.6; cursor: default; }
+    .btn-ghost { border: 1px solid #cfd6f5; color: #3d47a8; background: #fff; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 12.5l4.5 4.5L19 7.5"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Settings</h1>
+      <p>What to watch for, and how often.</p>
+    </div>
+  </header>
+
+  <div id="message" class="message" hidden role="status"></div>
+
+  <form id="form" hidden>
+    <section class="card">
+      <div class="label-row">
+        <span class="title" id="langTitle">Languages</span>
+        <span class="count" id="langCount"></span>
+      </div>
+      <p class="hint">Pick up to 4. You get notified about new free issues in these languages.</p>
+      <div class="chips" id="languages" role="group" aria-labelledby="langTitle"></div>
+    </section>
+
+    <section class="card grid">
+      <div>
+        <label for="minStars">Minimum stars</label>
+        <p class="hint">Skip small or inactive repos.</p>
+        <input id="minStars" type="number" min="0" step="1" required>
+      </div>
+      <div>
+        <label for="interval">Check for new issues</label>
+        <p class="hint">At least every 30 minutes.</p>
+        <select id="interval"></select>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="toggle">
+        <span>Notifications<small>Show a Windows notification when new issues appear.</small></span>
+        <label class="switch"><input id="notifications" type="checkbox" aria-label="Notifications"><span class="slider"></span></label>
+      </div>
+      <div class="toggle">
+        <span>Start with Windows<small>Open in the tray when you sign in, so checks keep running.</small></span>
+        <label class="switch"><input id="startWithWindows" type="checkbox" aria-label="Start with Windows"><span class="slider"></span></label>
+      </div>
+    </section>
+
+    <div class="actions">
+      <button type="button" class="btn btn-ghost" id="cancel">Cancel</button>
+      <button type="submit" class="btn btn-primary" id="save">Save</button>
+    </div>
+  </form>
+
+  <script src="../dist/renderer/settings.js"></script>
+</body>
+</html>

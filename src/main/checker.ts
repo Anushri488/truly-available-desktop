@@ -2,11 +2,12 @@
 
 import { powerMonitor } from 'electron';
 import { ApiError, fetchIssues } from './apiClient';
-import { FIRST_CHECK_DELAY_MS, MIN_INTERVAL_MINUTES, RETRY_AFTER_ERROR_MS } from './config';
+import { FIRST_CHECK_DELAY_MS, RETRY_AFTER_ERROR_MS } from './config';
 import { waitForServer } from './health';
 import { findNewIssues, type IssueQuery, queryKey } from './issues';
 import { notifyNewIssues } from './notifier';
 import { loadSeen, saveSeen } from './seenStore';
+import { MIN_INTERVAL_MINUTES } from './settings';
 
 export interface CheckerOptions {
   getQuery: () => IssueQuery;
@@ -37,6 +38,13 @@ export class IssueChecker {
     powerMonitor.on('resume', () => {
       if (Date.now() - this.lastCheckAt >= this.intervalMs()) this.scheduleIn(FIRST_CHECK_DELAY_MS);
     });
+  }
+
+  /** The interval changed: plan the next check from the last one, using the new interval. */
+  reschedule(): void {
+    if (this.running) return; // The running check schedules the next one when it ends.
+    const sinceLast = Date.now() - this.lastCheckAt;
+    this.scheduleIn(Math.max(FIRST_CHECK_DELAY_MS, this.intervalMs() - sinceLast));
   }
 
   stop(): void {

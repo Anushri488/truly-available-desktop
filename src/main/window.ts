@@ -66,6 +66,8 @@ export interface MainWindowOptions {
   hideOnClose: () => boolean;
   /** Called each time the close button hides the window. */
   onHidden: () => void;
+  /** False when Windows started the app at sign-in: then it stays in the tray until the user opens it. */
+  showOnStart: boolean;
 }
 
 export function createMainWindow(options: MainWindowOptions): BrowserWindow {
@@ -89,7 +91,7 @@ export function createMainWindow(options: MainWindowOptions): BrowserWindow {
     },
   });
 
-  win.once('ready-to-show', () => win.show());
+  if (options.showOnStart) win.once('ready-to-show', () => win.show());
 
   // The close button hides the window to the tray. The background check keeps running.
   win.on('close', (event) => {

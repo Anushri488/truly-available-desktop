@@ -1,10 +1,14 @@
 // App entry point: one copy only, a locked-down browser session, the main window, the tray and the background check.
 
-import { app, BrowserWindow, dialog, session } from 'electron';
+import { app, BrowserWindow, session } from 'electron';
 import { setupAppIdentity } from './appIdentity';
 import { IssueChecker } from './checker';
-import { DEFAULT_INTERVAL_MINUTES, DEFAULT_LANGUAGES, DEFAULT_MIN_STARS, RESULT_LIMIT } from './config';
+import { RESULT_LIMIT } from './config';
 import { openExternalSafe } from './external';
+import { searchChanged } from './settings';
+import { SettingsStore } from './settingsStore';
+import { openSettingsWindow, registerSettingsIpc } from './settingsWindow';
+import { isStartWithWindowsOn, setStartWithWindows, startedHidden } from './startup';
 import { AppTray } from './tray';
 import { createMainWindow } from './window';
 
@@ -30,13 +34,29 @@ if (!app.requestSingleInstanceLock()) {
 
   setupAppIdentity();
 
-  // Step 4 replaces these fixed values with the user's settings.
+  // Created once the app is ready, because the store reads from the app's data folder.
+  let store: SettingsStore;
+
+  // The checker reads the settings again before every check, so a change applies to the next check.
   const checker = new IssueChecker({
-    getQuery: () => ({ languages: DEFAULT_LANGUAGES, minStars: DEFAULT_MIN_STARS, limit: RESULT_LIMIT }),
-    getIntervalMinutes: () => DEFAULT_INTERVAL_MINUTES,
-    notificationsEnabled: () => true,
+    getQuery: () => {
+      const { languages, minStars } = store.get();
+      return { languages, minStars, limit: RESULT_LIMIT };
+    },
+    getIntervalMinutes: () => store.get().intervalMinutes,
+    notificationsEnabled: () => store.get().notifications,
     onResult: (result) => tray?.showResult(result),
   });
+
+  function applySettingsChange(next: ReturnType<SettingsStore['get']>, previous: ReturnType<SettingsStore['get']>): void {
+    if (next.startWithWindows !== isStartWithWindowsOn()) setStartWithWindows(next.startWithWindows);
+    if (searchChanged(previous, next)) {
+      // New languages or stars: check now. That check quietly saves a new baseline, so no flood of old issues.
+      void checker.checkNow();
+    } else if (next.intervalMinutes !== previous.intervalMinutes) {
+      checker.reschedule();
+    }
+  }
 
   function showMainWindow(): void {
     if (!mainWindow) return;
@@ -76,17 +96,19 @@ if (!app.requestSingleInstanceLock()) {
   void app.whenReady().then(() => {
     hardenSession();
 
+    store = new SettingsStore();
+    store.onChange(applySettingsChange);
+    registerSettingsIpc(store);
+
     tray = new AppTray({
       open: showMainWindow,
       checkNow: () => checker.checkNow(),
-      openSettings: () => {
-        // Step 4 adds the Settings window.
-        void dialog.showMessageBox({ type: 'info', title: 'Settings', message: 'Settings are coming in the next step.' });
-      },
+      openSettings: openSettingsWindow,
       quit,
     });
 
     mainWindow = createMainWindow({
+      showOnStart: !startedHidden(),
       hideOnClose: () => !quitting,
       onHidden: () => {
         if (hintShown) return;
