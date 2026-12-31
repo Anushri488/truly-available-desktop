@@ -1,10 +1,11 @@
-// App entry point: one copy only, a locked-down browser session, and the main window.
+// App entry point: one copy only, a locked-down browser session, the main window and the background check.
 
 import { app, BrowserWindow, session } from 'electron';
-import { createMainWindow, openExternalSafe } from './window';
-
-// Windows uses this ID to group the app in the taskbar and, from step 2, to show its notifications.
-const APP_ID = 'com.anushrimishra.trulyavailable';
+import { setupAppIdentity } from './appIdentity';
+import { IssueChecker } from './checker';
+import { DEFAULT_INTERVAL_MINUTES, DEFAULT_LANGUAGES, DEFAULT_MIN_STARS, RESULT_LIMIT } from './config';
+import { openExternalSafe } from './external';
+import { createMainWindow } from './window';
 
 function hardenSession(): void {
   // The site never needs the camera, location or notifications from Chromium. The one exception is
@@ -22,7 +23,14 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   let mainWindow: BrowserWindow | null = null;
 
-  app.setAppUserModelId(APP_ID);
+  setupAppIdentity();
+
+  // Step 4 replaces these fixed values with the user's settings.
+  const checker = new IssueChecker({
+    getQuery: () => ({ languages: DEFAULT_LANGUAGES, minStars: DEFAULT_MIN_STARS, limit: RESULT_LIMIT }),
+    getIntervalMinutes: () => DEFAULT_INTERVAL_MINUTES,
+    notificationsEnabled: () => true,
+  });
 
   app.on('second-instance', () => {
     if (!mainWindow) return;
@@ -50,5 +58,6 @@ if (!app.requestSingleInstanceLock()) {
     mainWindow.on('closed', () => {
       mainWindow = null;
     });
+    checker.start();
   });
 }
